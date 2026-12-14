@@ -27,7 +27,7 @@ Object.assign(records[0],{title:'移動時の転倒リスクに気づいた事�
 const incidentSamples = [
   {
     actionFactor: 'procedure', findings: ['周知不足'],
-    contact: {progressSupervisorStatus:'済',progressSupervisorDate:'2026-09-29',progressSupervisorTime:'11:45'},
+    contact: {progressSupervisorStatus:'済',progressSupervisorDate:'2026-09-29',progressSupervisorTime:'11:45',progressSupervisorAssignee:'佐藤 花子'},
     incident: {
       "minor": "DRG04",
       "level": "0",
@@ -65,9 +65,13 @@ const incidentSamples = [
   },
   {
     actionFactor: 'equipment', findings: ['配置不良'],
-    contact: {progressRiskStatus:'済',progressRiskDate:'2026-09-27',progressRiskTime:'10:05'},
-    management: {mgrCondition:'変化なし',mgrMain:'H（設備）'},
-    office: {registerSerious:'該当せず',mgrStatsEntered:'1'},
+    contact: {
+      explainPatientStatus:'済',explainPatientDate:'2026-09-27',explainPatientTime:'08:55',explainPatientAssignee:'佐藤 花子',
+      explainFamilyStatus:'済',explainFamilyDate:'2026-09-27',explainFamilyTime:'09:40',explainFamilyAssignee:'山田 花子',
+      progressRiskStatus:'済',progressRiskDate:'2026-09-27',progressRiskTime:'10:05',progressRiskAssignee:'佐藤 花子'
+    },
+    management: {mgrCondition:'変化なし',mgrConditionAssignee:'山田 花子',mgrMain:'H（設備）',mgrMainAssignee:'病棟 RM'},
+    office: {registerSerious:'該当せず',registerSeriousAssignee:'病棟 RM',mgrStatsEntered:'1',mgrStatsEnteredAssignee:'田中 美咲'},
     incident: {
       "minor": "FALL90",
       "level": "1",
@@ -149,7 +153,7 @@ for (const {employeeNo, checkedAt, actionFactor, findings, contact, management, 
   const day = sample.date.replaceAll('-', '/');
   const staff = {id:'staff:'+employeeNo, name:reporter.name, role:'起案者', department};
   let time = sample.incident.occurredTime;
-  const record = setStatus({...sample, incident:{...sample.incident}, countermeasure:'',
+  const record = setStatus({...sample, incident:{...sample.incident,initialAssignee:staff.name,immediateAssignee:staff.name}, countermeasure:'',
     id:uid(), type:'incident', demoSample:true, employeeNo, incidentOwner:staff.id,
     applicantName:reporter.name, dept:department, createdBy:reporter.name,
     createdDepartment:department, createdRole:'職員', createdAt:day+' '+time,
@@ -174,14 +178,15 @@ for (const {employeeNo, checkedAt, actionFactor, findings, contact, management, 
   const account = id=>adminAccounts.find(a=>a.id===id);
   if(contact) enter(contact.progressSupervisorTime||contact.progressRiskTime,staff,'経過報告',contact);
   enter(later(),account('risk'),'詳細分析と対策',{
-    ['factor_'+actionFactor]:findings, ['factor_'+actionFactor+'Action']:countermeasure
+    ['factor_'+actionFactor]:findings, ['factor_'+actionFactor+'Action']:countermeasure,
+    ['factor_'+actionFactor+'Assignee']:account('risk').name, ['factor_'+actionFactor+'ActionAssignee']:staff.name
   });
   record.countermeasure = countermeasure;
   if(management) enter(later(),account('manager'),'管理者記入',management);
   for(const [index,at] of checkedAt.entries()) {
     const reviewer = adminAccounts.find(a=>a.role===route[index]);
     const stamp = reviewer.id==='manager' ? 'mgrStampSupervisor' : 'mgrStampDirector';
-    enter(at,reviewer,'ポータルの確認・承認印',{[stamp]:reviewer.name});
+    enter(at,reviewer,'ポータルの確認・承認印',{[stamp]:reviewer.name,[stamp+'Assignee']:reviewer.name});
     record.approvals.push({role:reviewer.role,name:reviewer.name,at:day+' '+at});
     record.completed = record.approvals.length===route.length;
     setStatus(record);
@@ -213,7 +218,8 @@ visibleRecord=function(r){
 
 };
 approvalAllowed=function(r){return !!r&&(r.type!=='incident'||incidentReport.canApprove(r))&&allowed('approve')&&flowType(r.type)&&!r.completed&&!r.returned&&r.route[r.approvals.length]===role};
-const baseRender=render;render=function(){if(location.hash==='#admin'){page='admin';document.body.dataset.page=page;adminHeader();$('#crumb').textContent='管理画面';$('#nav').innerHTML=[['home','ホーム'],...modules,...(isEditor()?[['admin','管理画面']]:[])].map(m=>`<a href="#${m[0]}" class="${m[0]===page?'active':''}">${icon(m[0])}${esc(m[1])}</a>`).join('');if(isEditor())adminPage();else $('#main').innerHTML=title('管理画面','管理者用ログインが必要です。','<button class="btn primary" data-admin-login>管理者用ログイン</button>');return}baseRender();if(isEditor())$('#nav').insertAdjacentHTML('beforeend','<a href="#admin">'+icon('approval')+'管理画面</a>');if(page==='home'){$('#main h1').textContent=adminAccount?'管理者ワークスペース':'ここもりポータル';document.querySelectorAll('[data-notice] .badge').forEach(e=>{e.textContent='院内連絡';e.className='badge'})}};
+const portalTitle=document.title;
+const baseRender=render;render=function(){document.title=portalTitle;if(location.hash==='#admin'){page='admin';document.body.dataset.page=page;adminHeader();$('#crumb').textContent='管理画面';$('#nav').innerHTML=[['home','ホーム'],...modules,...(isEditor()?[['admin','管理画面']]:[])].map(m=>`<a href="#${m[0]}" class="${m[0]===page?'active':''}">${icon(m[0])}${esc(m[1])}</a>`).join('');if(isEditor())adminPage();else $('#main').innerHTML=title('管理画面','管理者用ログインが必要です。','<button class="btn primary" data-admin-login>管理者用ログイン</button>');return}baseRender();if(isEditor())$('#nav').insertAdjacentHTML('beforeend','<a href="#admin">'+icon('approval')+'管理画面</a>');if(page==='home'){$('#main h1').textContent=adminAccount?'管理者ワークスペース':'ここもりポータル';document.querySelectorAll('[data-notice] .badge').forEach(e=>{e.textContent='院内連絡';e.className='badge'})}};
 function stageSummary(r){return r.route.map((p,i)=>`${p}${r.approvals[i]?' ✓':''}`).join(' → ')}
 listing=function(){if(page==='incident')return incidentReport.listing();const m=modules.find(m=>m[0]===page);$('#main').innerHTML=title(m[1],page==='repair'?'設備・備品の修理はこちらで受付。インシデント報告とは分けて管理します。':page==='ideas'?'名前を入力せず、院内への意見やアイデアを届けられます。':'申請内容・費用・決裁状況を確認できます。',`<button class="btn primary" data-new="${page}">＋ ${page==='ideas'?'匿名で意見を送る':'新しく作成'}</button>`)+`<div class="toolbar"><input class="search" id="filter" aria-label="検索" placeholder="件名・内容で検索"><select id="category-filter" aria-label="カテゴリ"><option value="">すべてのカテゴリ</option>${options(cats(page))}</select><select id="status-filter" aria-label="状態"><option value="all">すべての状態</option><option value="pending">確認・対応待ち</option><option value="done">完了</option></select>${adminAccount&&['approval','travel'].includes(page)?'<button class="btn" data-export-approved>決裁済みCSV</button>':''}</div><div id="records"></div>`;filterRecords();for(const id of ['#filter','#category-filter','#status-filter'])$(id).oninput=filterRecords;};
 filterRecords=function(){if(page==='incident')return incidentReport.filter();const q=$('#filter').value.toLowerCase(),cat=$('#category-filter').value,status=$('#status-filter').value;const list=records.filter(r=>r.type===page&&visibleRecord(r)&&(!cat||r.category===cat)&&(r.title+r.body).toLowerCase().includes(q)&&(status==='all'||(status==='done'?r.completed||r.status==='対応完了':!r.completed&&r.status!=='対応完了')));$('#records').innerHTML='<div class="cards">'+list.map(r=>`<article class="item-card"><span class="badge">${esc(r.status)}</span><h3>${esc(r.title)}</h3><p class="help">${esc(r.category||'')} ${r.type==='ideas'?'匿名':esc(r.dept||'')}</p>${r.cost!=null?`<p class="cost-number">${r.cost.toLocaleString()} 円</p><p class="help">${esc(stageSummary(r))}</p>`:''}<button class="btn" data-detail="${r.id}">内容を確認</button></article>`).join('')+'</div>';if(!list.length)$('#records').innerHTML='<div class="panel empty">この画面からの提出はまだありません。新しく作成から申請できます。</div>'};

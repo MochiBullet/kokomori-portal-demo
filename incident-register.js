@@ -27,8 +27,8 @@ const incidentRegister = (() => {
       formulaText.set(cell,translate(expression,row-r,col-c,true));
     });
   }
-  for(const [color,bold,vertical,format,ranges] of source.formats)
-    for(const range of ranges) visit(range,(_,__,cell)=>formats.set(cell,{color,bold,vertical,format}));
+  for(const [color,bold,,format,ranges] of source.formats)
+    for(const range of ranges) visit(range,(_,__,cell)=>formats.set(cell,{color,bold,format}));
   for(const range of source.merges) {
     const [start,end]=range.split(':');
     const [r,c]=position(start), [r2,c2]=position(end);
@@ -116,7 +116,7 @@ const incidentRegister = (() => {
     const values=calculate(rows,month);
     const headings=new Set(['A3','L2','L27','W2','AI2','AT2','AJ12','AJ18','AT10','AW10','AZ10','BC10','BC17','AT23','AT30']);
     let html='<div class="ir-excel-scroll" id="ir-stats-scroll" tabindex="0" aria-label="集計シート"><table class="ir-stats-grid" aria-label="集計"><colgroup>';
-    const widths={A:35,B:240,K:14,L:35,M:224,V:14,W:35,X:236,AG:12,AH:12,AI:35,AJ:98,AS:14,AT:132,AU:52,AV:135,AW:132,AX:138,AY:60,AZ:86,BA:60,BB:55,BC:110,BD:52};
+    const widths={A:228,B:330,K:18,L:245,M:310,V:18,W:230,X:328,AG:14,AH:14,AI:168,AJ:162,AS:18,AT:182,AU:62,AV:150,AW:155,AX:150,AY:68,AZ:96,BA:70,BB:58,BC:128,BD:65};
     for(const col of letters) html+='<col style="width:'+(widths[col]||44)+'px">';
     html+='</colgroup><tbody>';
     for(let r=1;r<=65;r++) {
@@ -128,15 +128,17 @@ const incidentRegister = (() => {
         let display=String(val);
         if(typeof val==='number' && s.format==='0.0%') display=(val*100).toFixed(1)+'%';
         if(val===0 && s.format==='#') display='';
-        const cls=[s.bold?'bold':'',s.vertical?'vertical':'',formulas.has(key)?'number':'',headings.has(key)?'section':''].join(' ');
+        const group=merge?.rows>2 && typeof val==='string' && val!=='';
+        const cls=[s.bold?'bold':'',formulas.has(key)?'number':'',headings.has(key)?'section':'',group?'ir-stat-group':''].join(' ');
         html+='<td data-cell="'+key+'" class="'+cls+'"'+(merge?' rowspan="'+merge.rows+'" colspan="'+merge.cols+'"':'')+
-          (s.color?' style="background:'+s.color+'"':'')+' title="集計!'+key+'">'+esc(display)+'</td>';
+          (s.color?' style="background:'+s.color+'"':'')+' title="集計!'+key+'">'+
+          (group?'<span>'+esc(display)+'</span>':esc(display))+'</td>';
       }
       html+='</tr>';
     }
     return html+'</tbody></table></div>';
   }
   function expression(key) { return formulaText.get(key) ?? (key==='A1'?'対象月（空欄は通年）':String(source.labels[key]??'空白セル')); }
-  return {headers:source.headers,title:source.title,serious:source.serious,vertical:new Set(source.verticalColumns),
+  return {headers:source.headers,title:source.title,serious:source.serious,
     stripe:source.stripe,letters,numberRecords,fiscalYear,project,calculate,statsTable,expression};
 })();
