@@ -3,6 +3,13 @@ const uid=()=>++seq, today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'
 const isEditor=()=>allowed('manage');
 adminAccounts.forEach(a=>a.permissions.push('manage'));
 adminAccounts.forEach(a=>{if(a.role==='事務管理者')a.permissions.push('approve')});
+adminAccounts.find(a=>a.id==='manager').incidentScoped=true;
+adminAccounts.push(...[
+  ['risk','病棟 RM','リスクマネジャー','担当部署の経過報告・詳細分析・管理者欄',true],
+  ['chief','部長 担当','所属部長','担当部署の管理者欄と所属部長の確認',true],
+  ['grm','安全 GRM','GRM','管理者欄とGRMの確認',false],
+  ['safety','安全管理 担当','医療安全管理者','詳細分析の最終確認と統計表への転記',false]
+].map(([id,name,role,description,incidentScoped])=>({id,name,role,description,incidentScoped,incidentOnly:true,permissions:[]})));
 const employees=[{id:uid(),number:'00125',name:'佐藤 花子',dept:'3階病棟',active:true},{id:uid(),number:'00126',name:'山田 太郎',dept:'2階病棟',active:true},{id:uid(),number:'00127',name:'鈴木 美咲',dept:'事務室',active:true}];
 const places=[{id:uid(),name:'2階 会議室'},{id:uid(),name:'3階 スタッフルーム'},{id:uid(),name:'地域交流センター'},{id:uid(),name:'各階'}];
 const categoryMaster=[];
@@ -19,7 +26,8 @@ for(const r of records){r.date||='2026-09-29';if(r.type!=='ideas'){r.employeeNo|
 Object.assign(records[0],{title:'移動時の転倒リスクに気づいた事例',body:'移動時の周囲確認が十分でなく、転倒につながる可能性がある場面がありました。けがはありません。',countermeasure:'移動前の周囲確認と、必要時の声かけを徹底する。'});
 const incidentSamples = [
   {
-    actionFactor: 'procedure',
+    actionFactor: 'procedure', findings: ['周知不足'],
+    contact: {progressSupervisorStatus:'済',progressSupervisorDate:'2026-09-29',progressSupervisorTime:'11:45'},
     incident: {
       "minor": "DRG04",
       "level": "0",
@@ -31,21 +39,15 @@ const incidentSamples = [
       "patientName": "対象者なし",
       "practice": "3～5年未満",
       "tenure": "1～3年未満",
-      "immediate": "手渡す前に別の職員と薬袋の表示と予定表を照合し、トレーを分け直した。",
-      "factor_procedure": [
-        "周知不足"
-      ],
-      "progressSupervisorStatus": "済",
-      "progressSupervisorDate": "2026-09-29",
-      "progressSupervisorTime": "11:45"
+      "immediate": "手渡す前に別の職員と薬袋の表示と予定表を照合し、トレーを分け直した。"
     },
     date: '2026-09-29', employeeNo: '00125', category: '薬剤関連の事象', checkedAt: [],
     title: '昼の配薬トレーに夕食後の薬袋が混在',
-    body: '昼食前、薬袋の印字と予定表を照合した際に、夕食後の袋が一つ混じっていた。手渡す前に気づき、担当者と仕分けを確認した。',
+    body: '昼食前、薬袋の印字と予定表を照合した際に、夕食後の袋が一つ混じっていた。',
     countermeasure: '準備台に昼用・夕用のトレーを同時に出さず、片方を片付けてから次の準備を始める。'
   },
   {
-    actionFactor: 'others',
+    actionFactor: 'others', findings: ['申し送り不備'],
     incident: {
       "minor": "INF02",
       "level": "0",
@@ -54,18 +56,18 @@ const incidentSamples = [
       "occurredTime": "09:15",
       "department": "ブルー病棟",
       "profession": "看護師",
-      "immediate": "送迎担当と時刻を照合し、付き添い職員に訂正を伝えた。",
-      "factor_others": [
-        "申し送り不備"
-      ]
+      "immediate": "出発前に送迎担当と時刻を照合し、付き添い職員に訂正を伝えた。"
     },
     date: '2026-09-28', employeeNo: '00126', category: '診療・管理プロセスの事象', checkedAt: ['15:10'],
     title: '送迎時刻の変更が病棟の予定表に未反映',
-    body: '送迎担当からの電話で、配車表と病棟の予定表に30分のずれがあると分かった。出発前に時刻を照合し、付き添い職員に伝えた。',
+    body: '送迎担当からの電話で、配車表と病棟の予定表に30分のずれがあると分かった。',
     countermeasure: '時刻を変更した担当者が両方の予定表を更新し、付き添い職員の確認を記録する。'
   },
   {
-    actionFactor: 'equipment',
+    actionFactor: 'equipment', findings: ['配置不良'],
+    contact: {progressRiskStatus:'済',progressRiskDate:'2026-09-27',progressRiskTime:'10:05'},
+    management: {mgrCondition:'変化なし',mgrMain:'H（設備）'},
+    office: {registerSerious:'該当せず',mgrStatsEntered:'1'},
     incident: {
       "minor": "FALL90",
       "level": "1",
@@ -75,23 +77,17 @@ const incidentSamples = [
       "department": "グリーン病棟",
       "profession": "看護師",
       "patientName": "患者A（架空）",
-      "immediate": "職員が様子を確認し、入口のマットを取り除いた。",
-      "factor_equipment": [
-        "配置不良"
-      ],
-      "mgrCondition": "変化なし",
-      "mgrMain": "H（設備）",
-      "progressRiskStatus": "済",
-      "progressRiskDate": "2026-09-27",
-      "progressRiskTime": "10:05"
+      "age": "68",
+      "sex": "女性",
+      "immediate": "職員が様子を確認し、入口のマットを取り除いた。"
     },
     date: '2026-09-27', employeeNo: '00125', category: 'ケア・療養上の事象', checkedAt: ['10:20', '15:30'],
     title: '洗面所入口のマットに靴先が引っかかった',
-    body: '洗面所に入る際、めくれたマットの角に靴先が引っかかった。手すりをつかんで転倒はなく、職員がその場でマットを取り除いた。',
+    body: '洗面所に入る際、めくれたマットの角に靴先が引っかかった。手すりをつかんだため転倒はなかった。',
     countermeasure: '端が反ったマットを交換し、清掃後は出入口を歩いて浮きがないか確かめる。'
   },
   {
-    actionFactor: 'equipment',
+    actionFactor: 'equipment', findings: ['配置不良'],
     incident: {
       "minor": "MDE06",
       "level": "1",
@@ -100,18 +96,18 @@ const incidentSamples = [
       "occurredTime": "14:20",
       "department": "ブルー病棟",
       "profession": "看護師",
-      "immediate": "本人の手が届く位置にボタンを戻し、一緒に位置を確認した。",
-      "factor_equipment": [
-        "配置不良"
-      ]
+      "patientName": "患者B（架空）",
+      "age": "74",
+      "sex": "男性",
+      "immediate": "本人の手が届く位置にボタンを戻し、一緒に位置を確認した。"
     },
     date: '2026-09-26', employeeNo: '00126', category: 'ケア・療養上の事象', checkedAt: [],
     title: 'ベッドの呼出ボタンに手が届かなかった',
-    body: 'ベッド周りの片付け後、呼出ボタンが柵の外側に下がっていた。巡回した職員が気づき、本人が押せる位置に戻した。',
+    body: 'ベッド周りの片付け後、呼出ボタンが柵の外側に下がっているのを巡回した職員が見つけた。',
     countermeasure: 'ベッド周りを整えた最後に、本人と一緒に呼出ボタンの位置を確認する。'
   },
   {
-    actionFactor: 'procedure',
+    actionFactor: 'procedure', findings: ['改定が必要'],
     incident: {
       "minor": "INF02",
       "level": "0",
@@ -121,18 +117,15 @@ const incidentSamples = [
       "department": "医事課",
       "profession": "事務",
       "patientName": "対象者なし",
-      "immediate": "部署名を確かめ、正しい内線番号へかけ直した。",
-      "factor_procedure": [
-        "改定が必要"
-      ]
+      "immediate": "用件を伝える前に部署名を確かめ、正しい内線番号へかけ直した。"
     },
     date: '2026-09-25', employeeNo: '00127', category: '診療・管理プロセスの事象', checkedAt: ['11:10', '16:00'],
     title: '古い内線表を見て別の部署に発信',
-    body: '受付から病棟に取り次ぐ際、旧版の内線表を参照して別の部署につながった。用件を伝える前に部署名を確認し、正しい番号にかけ直した。',
+    body: '受付から病棟に取り次ぐ際、旧版の内線表を参照して別の部署につながった。',
     countermeasure: '掲示用の内線表に更新日を大きく表示し、改訂時は配布先ごとに旧版の回収を記録する。'
   },
   {
-    actionFactor: 'others',
+    actionFactor: 'others', findings: ['申し送り不備'],
     incident: {
       "minor": "INF01",
       "level": "1",
@@ -141,30 +134,60 @@ const incidentSamples = [
       "occurredTime": "16:30",
       "department": "グリーン病棟",
       "profession": "看護師",
-      "immediate": "担当者に実施状況を照会し、記録を補った。",
-      "factor_others": [
-        "申し送り不備"
-      ]
+      "immediate": "担当者に実施状況を照会し、記録を補って重複して渡すことを防いだ。"
     },
     date: '2026-09-24', employeeNo: '00125', category: '診療・管理プロセスの事象', checkedAt: ['17:20'],
     title: '服薬後の記録漏れを申し送り時に発見',
-    body: '夕方の申し送りで、昼の服薬記録に空欄が一つあった。担当者に実施状況を確認して記録を補い、重複して渡すことを防いだ。',
+    body: '夕方の申し送りで、昼の服薬記録に空欄が一つあった。',
     countermeasure: '交代前に未記入欄を担当者と照合し、確認が済むまで次の勤務者に引き継ぐ項目として残す。'
   }
 ];
-for (const { employeeNo, checkedAt, actionFactor, ...sample } of incidentSamples) {
+for (const {employeeNo, checkedAt, actionFactor, findings, contact, management, office, countermeasure, ...sample} of incidentSamples) {
   const reporter = employees.find(employee => employee.number === employeeNo);
   const route = routesFor('incident');
-  const approvals = checkedAt.map((time, index) => {
-    const reviewer = adminAccounts.find(account => account.role === route[index]);
-    return { role: reviewer.role, name: reviewer.name, at: sample.date.replaceAll('-', '/') + ' ' + time };
+  const department = sample.incident.department;
+  const day = sample.date.replaceAll('-', '/');
+  const staff = {id:'staff:'+employeeNo, name:reporter.name, role:'起案者', department};
+  let time = sample.incident.occurredTime;
+  const record = setStatus({...sample, incident:{...sample.incident}, countermeasure:'',
+    id:uid(), type:'incident', demoSample:true, employeeNo, incidentOwner:staff.id,
+    applicantName:reporter.name, dept:department, createdBy:reporter.name,
+    createdDepartment:department, createdRole:'職員', createdAt:day+' '+time,
+    route, approvals:[], completed:false, returned:false, attachments:[], history:[]});
+
+  function later() {
+    const [hour,minute] = time.split(':').map(Number);
+    const next = hour*60+minute+5;
+    return [Math.floor(next/60),next%60].map(n=>String(n).padStart(2,'0')).join(':');
+  }
+  function enter(at, account, action, fields) {
+    time = at;
+    const {history,...before} = record;
+    const who = account===staff ? staff : {
+      id:'account:'+account.id+(account.incidentScoped?':'+department:''),
+      name:account.name, role:account.role, department:account.incidentScoped?department:''
+    };
+    history.push({at:day+' '+at, actor:who.name, actorId:who.id, role:who.role,
+      department:who.department, action, changed:Object.keys(fields), before:structuredClone(before)});
+    Object.assign(record.incident,fields);
+  }
+  const account = id=>adminAccounts.find(a=>a.id===id);
+  if(contact) enter(contact.progressSupervisorTime||contact.progressRiskTime,staff,'経過報告',contact);
+  enter(later(),account('risk'),'詳細分析と対策',{
+    ['factor_'+actionFactor]:findings, ['factor_'+actionFactor+'Action']:countermeasure
   });
-  records.push(setStatus({
-    ...sample, incident: {...sample.incident, ['factor_'+actionFactor+'Action']:sample.countermeasure},
-    id: uid(), type: 'incident', demoSample: true, employeeNo,
-    applicantName: reporter.name, dept: sample.incident.department, route, approvals,
-    completed: approvals.length === route.length, returned: false, attachments: [], history: []
-  }));
+  record.countermeasure = countermeasure;
+  if(management) enter(later(),account('manager'),'管理者記入',management);
+  for(const [index,at] of checkedAt.entries()) {
+    const reviewer = adminAccounts.find(a=>a.role===route[index]);
+    const stamp = reviewer.id==='manager' ? 'mgrStampSupervisor' : 'mgrStampDirector';
+    enter(at,reviewer,'ポータルの確認・承認印',{[stamp]:reviewer.name});
+    record.approvals.push({role:reviewer.role,name:reviewer.name,at:day+' '+at});
+    record.completed = record.approvals.length===route.length;
+    setStatus(record);
+  }
+  if(office) enter(later(),account('office'),'統計表への転記',office);
+  records.push(record);
 }
 notices.forEach(n=>{n.id=uid();n.date='2026-09-29'});events.forEach(e=>{e.id=uid();e.kind='院内'});goods.forEach(g=>g.category=g.name.includes('ボールペン')?'文具・事務用品':'医療・衛生用品');
 const incidentMenu=modules.splice(modules.findIndex(m=>m[0]==='incident'),1)[0];modules.splice(modules.length-1,0,incidentMenu);
@@ -185,10 +208,11 @@ function table(headers,rows){return `<div class="table-wrap"><table class="grid-
 function adminButton(){return isEditor()?'<a class="btn" href="#admin">管理画面</a>':''}
 adminHeader=function(){$('#admin-controls').innerHTML=adminAccount?`<span class="admin-name">${esc(adminAccount.name)} <span class="badge">${role}</span></span>${adminButton()}<button class="btn" data-admin-logout>ログアウト</button>`:'<button class="btn" data-admin-login>管理者用ログイン</button>'};
 visibleRecord=function(r){
-  return !!adminAccount || submittedHere.has(r.id) || ['repair','ideas'].includes(r.type)
-    || (r.type === 'incident' && r.demoSample === true);
+  if(r.type==='incident')return incidentReport.visible(r);
+  return (!!adminAccount&&!adminAccount.incidentOnly) || submittedHere.has(r.id) || ['repair','ideas'].includes(r.type);
+
 };
-approvalAllowed=function(r){return !!r&&allowed('approve')&&flowType(r.type)&&!r.completed&&!r.returned&&r.route[r.approvals.length]===role};
+approvalAllowed=function(r){return !!r&&(r.type!=='incident'||incidentReport.canApprove(r))&&allowed('approve')&&flowType(r.type)&&!r.completed&&!r.returned&&r.route[r.approvals.length]===role};
 const baseRender=render;render=function(){if(location.hash==='#admin'){page='admin';document.body.dataset.page=page;adminHeader();$('#crumb').textContent='管理画面';$('#nav').innerHTML=[['home','ホーム'],...modules,...(isEditor()?[['admin','管理画面']]:[])].map(m=>`<a href="#${m[0]}" class="${m[0]===page?'active':''}">${icon(m[0])}${esc(m[1])}</a>`).join('');if(isEditor())adminPage();else $('#main').innerHTML=title('管理画面','管理者用ログインが必要です。','<button class="btn primary" data-admin-login>管理者用ログイン</button>');return}baseRender();if(isEditor())$('#nav').insertAdjacentHTML('beforeend','<a href="#admin">'+icon('approval')+'管理画面</a>');if(page==='home'){$('#main h1').textContent=adminAccount?'管理者ワークスペース':'ここもりポータル';document.querySelectorAll('[data-notice] .badge').forEach(e=>{e.textContent='院内連絡';e.className='badge'})}};
 function stageSummary(r){return r.route.map((p,i)=>`${p}${r.approvals[i]?' ✓':''}`).join(' → ')}
 listing=function(){if(page==='incident')return incidentReport.listing();const m=modules.find(m=>m[0]===page);$('#main').innerHTML=title(m[1],page==='repair'?'設備・備品の修理はこちらで受付。インシデント報告とは分けて管理します。':page==='ideas'?'名前を入力せず、院内への意見やアイデアを届けられます。':'申請内容・費用・決裁状況を確認できます。',`<button class="btn primary" data-new="${page}">＋ ${page==='ideas'?'匿名で意見を送る':'新しく作成'}</button>`)+`<div class="toolbar"><input class="search" id="filter" aria-label="検索" placeholder="件名・内容で検索"><select id="category-filter" aria-label="カテゴリ"><option value="">すべてのカテゴリ</option>${options(cats(page))}</select><select id="status-filter" aria-label="状態"><option value="all">すべての状態</option><option value="pending">確認・対応待ち</option><option value="done">完了</option></select>${adminAccount&&['approval','travel'].includes(page)?'<button class="btn" data-export-approved>決裁済みCSV</button>':''}</div><div id="records"></div>`;filterRecords();for(const id of ['#filter','#category-filter','#status-filter'])$(id).oninput=filterRecords;};
@@ -199,7 +223,7 @@ async function collectFiles(form,existing=[]){const list=[...existing];for(const
 function syncTravel(r){const index=events.findIndex(e=>e.sourceId===r.id);if(!r.completed){if(index>=0)events.splice(index,1);return}const evt={id:index>=0?events[index].id:uid(),sourceId:r.id,date:r.date,time:'終日',title:r.title,place:r.destination,kind:'出張'};if(index>=0)events[index]=evt;else events.push(evt)}
 newForm=function(type,existing=null){if(type==='incident')return incidentReport.open(existing);const anon=type==='ideas',expense=['approval','travel'].includes(type),r=existing||{},m=modules.find(m=>m[0]===type);modal(existing?'内容を編集':m[1],`<form id="record-form">${textField('タイトル','title',r.title)}${anon?'<p class="help">社員番号・氏名は不要です。個人を特定できる情報を本文に書かずに、ご意見をお寄せください。</p>':`<fieldset><legend>申請者情報</legend><div class="form-grid">${employeeField('社員番号','employeeNo',r.employeeNo)}${textField('申請者氏名','applicantName',r.applicantName)}</div>${textField('所属','dept',r.dept||'3階病棟')}<p class="help">デモ社員番号：00125・00126・00127。登録リストと照合します。</p></fieldset>`}${cats(type).length?choice(type==='approval'?'物品カテゴリ':'カテゴリ','category',cats(type),r.category):''}${type==='travel'?textField('出張日','date',r.date||today(),'date'):''}${type==='travel'?textField('出張先（任意の施設名・住所）','destination',r.destination):''}${expense?`<fieldset><legend>費用</legend>${textField('費用（税込・円）','cost',r.cost??'','number')}${area('費用の根拠','costBasis',r.costBasis)}${attachmentInputs(type,r)}<p class="help">添付ファイルはこの画面のメモリ内だけで保持します（各10MBまで）。</p><p class="route-hint" id="route-hint"></p></fieldset>`:''}${area(anon?'ご意見・アイデア':expense?'目的・必要性':'内容','body',r.body)}${type==='repair'&&isEditor()?choice('対応状況','status',['受付済み','対応中','対応完了'],r.status):''}${type==='ideas'&&isEditor()?area('病院からの回答','reply',r.reply,false):''}${existing&&flowType(type)?'<p class="help">内容変更時は承認をリセットして再申請します。以前の内容・承認履歴は保存します。</p>':''}${formEnd(existing?'保存して再提出':anon?'匿名で送信する':'提出する')}</form>`);const form=$('#record-form');if(expense){const hint=()=>$('#route-hint').textContent='決裁ルート：'+routesFor(type,Number(form.elements.cost.value||0)).join(' → ');form.elements.cost.oninput=hint;hint()}bindForm('#record-form',async(f,form)=>{if(type==='approval'&&existing)assertProposalEdit(existing,String(f.get('employeeNo')));const data=Object.fromEntries([...f.entries()].filter(([,v])=>typeof v==='string'));for(const k of Object.keys(data))data[k]=data[k].trim();if(!data.title||!data.body)throw Error('タイトルと内容を入力してください。');if(!anon){const emp=employeeCheck(data.employeeNo);if(data.applicantName!==emp.name)throw Error('社員番号と氏名が一致しません。登録名：'+emp.name)}if(expense){data.cost=Number(data.cost);if(!Number.isSafeInteger(data.cost)||data.cost<0||data.cost>9999999999)throw Error('費用を正しい整数で入力してください。')}if(type==='approval'){if(!['物品購入','その他'].includes(data.requestKind))throw Error('申請区分を選択してください。');if(data.requestKind==='物品購入'){data.itemQty=positiveInteger(data.itemQty);if(!data.itemName||!data.itemUnit||!data.plannedLocation)throw Error('物品名・単位・配置予定先を入力してください。');if(data.goodId){const g=goods.find(g=>String(g.id)===data.goodId);if(!g||g.name!==data.itemName||g.unit!==data.itemUnit)throw Error('登録済み物品の情報を確認してください。')}}}data.attachments=await collectFiles(form,r.attachments||[]);data.id=r.id||uid();data.type=type;data.date||=today();data.history=[...(r.history||[])];if(existing)data.history.push({at:new Date().toLocaleString('ja-JP'),actor:adminAccount?.name||data.applicantName,before:{...r,history:undefined}});if(flowType(type)){data.route=routesFor(type,data.cost||0);data.approvals=[];data.completed=false;data.returned=false;setStatus(data)}else data.status=data.status||(data.reply?'回答済み':'受付済み');if(type==='approval'&&existing)assertProposalEdit(existing,data.employeeNo);if(existing)Object.assign(existing,data);else records.unshift(data);if(type==='approval'){editGrants.delete(data.id);data.returnReason='';if(existing)existing.returnReason='';}submittedHere.add(data.id);if(type==='travel')syncTravel(data);logChange(existing?'申請改訂':anon?'通り箱への投稿':'申請提出',data.id,anon);finish(anon?'匿名のご意見を受け付けました':'申請を記録しました')})};
 detail=function(id){const r=records.find(x=>x.id===id);if(!r||!visibleRecord(r))return;if(r.type==='incident')return incidentReport.view(r);const flow=flowType(r.type);modal(r.title,`<span class="badge">${esc(r.status)}</span>${costDetails(r)}<h3>内容</h3><div class="detail-text">${esc(r.body)}</div>${fileLinks(r.attachments)}${flow?`<h3>確認・決裁ルート</h3><div class="stamps">${r.route.map((p,i)=>`<div class="stamp ${r.approvals[i]?'':'pending'}"><span>${p}</span><b>${r.approvals[i]?'確認済み':'未確認'}</b><small>${esc(r.approvals[i]?.name||'')}</small></div>`).join('')}</div>${approvalAllowed(r)?`<div class="form-actions"><button class="btn danger" data-v5-return="${id}">差し戻す</button><button class="btn primary" data-v5-approve="${id}">${r.approvals.length===r.route.length-1?'最終決裁する':'承認する'}</button></div>`:''}${r.returnReason?'<p class="detail-text">差し戻し理由：'+esc(r.returnReason)+'</p>':''}`:''}${r.reply?'<h3>病院からの回答</h3><p class="detail-text">'+esc(r.reply)+'</p>':''}${isEditor()||submittedHere.has(id)?`<button class="btn" data-v5-edit-record="${id}">内容を編集</button>`:''}${(isEditor()||submittedHere.has(r.id))&&r.type==='travel'&&r.completed?`<button class="btn" data-add-receipts="${id}">領収書を追加</button>`:''}${r.history.length?`<details><summary>改訂履歴（${r.history.length}件）</summary>${r.history.map(h=>`<p class="detail-text">${esc(h.at)} / ${esc(h.actor)}<br>${esc(h.before?.title||'')}<br>${esc(h.before?.body||'')}<br>${h.before?.cost!=null?'費用：'+esc(h.before.cost)+'円':''}<br>${esc(h.before?.status||'')}</p>`).join('')}</details>`:''}`)};
-function approveRecord(id){const r=records.find(r=>r.id===id);if(!approvalAllowed(r))throw Error('この段階を承認する権限がありません。');r.approvals.push({role,name:adminAccount.name,at:new Date().toLocaleString('ja-JP')});r.completed=r.approvals.length===r.route.length;setStatus(r);if(r.type==='travel')syncTravel(r);logChange(r.completed?'最終決裁':'段階承認',id)}
+function approveRecord(id){const r=records.find(r=>r.id===id);if(r?.type==='incident'){incidentReport.approve(r);return}if(!approvalAllowed(r))throw Error('この段階を承認する権限がありません。');r.approvals.push({role,name:adminAccount.name,at:new Date().toLocaleString('ja-JP')});r.completed=r.approvals.length===r.route.length;setStatus(r);if(r.type==='travel')syncTravel(r);logChange(r.completed?'最終決裁':'段階承認',id)}
 notice=function(i){const n=notices[i];modal(n.title,`<span class="badge">${esc(n.tag)}</span><div class="detail-text">${esc(n.body)}</div><form id="read-form">${employeeField()}<p class="help">デモ番号：00125 / 00126 / 00127。社員リストとの一致を確認します。</p>${formEnd('確認しました')}</form>${isEditor()?'<h3>確認済みの職員</h3>'+table(['社員番号','氏名','確認日時'],reads.filter(r=>r.noticeId===n.id).map(r=>[esc(r.number),esc(r.name),esc(r.at)])):''}`);bindForm('#read-form',f=>{const emp=employeeCheck(f.get('employeeNo'));if(reads.some(r=>r.noticeId===n.id&&r.number===emp.number)){toast(emp.name+'さんは確認済みです');return}reads.push({id:uid(),noticeId:n.id,number:emp.number,name:emp.name,at:new Date().toLocaleString('ja-JP')});finish(emp.name+'さんの確認を記録しました')})};
 board=function(){$('#main').innerHTML=title('スタッフ掲示板','社員番号を入力して、お知らせの確認を記録できます。',isEditor()?'<button class="btn primary" data-edit-entity="notices" data-id="new">＋ お知らせを作成</button>':'')+`<section class="panel">${notices.map((n,i)=>`<button class="list-row" data-notice="${i}"><span class="badge">${esc(n.tag)}</span><span class="grow"><small>${esc(n.date)} · 全スタッフ</small>${esc(n.title)}</span></button>`).join('')}</section>`};
 manual=function(){$('#main').innerHTML=title('院内マニュアル','大項目から中項目へ。必要な手順を順に探せます。')+`<div class="toolbar"><input class="search" id="manual-search" placeholder="タイトル・本文を検索" aria-label="マニュアル検索"></div><div id="manual-browse"></div>`;$('#manual-search').oninput=drawManual;drawManual()};
@@ -224,7 +248,7 @@ const schemas={
 function fieldLabel(field,v){if(field[2]==='bool')return v?'有効':'停止';if(field[0]==='group')return namedGroups[v]||v;return String(v??'')}
 function adminPage(){const tabs=[['records','申請・報告'],...Object.entries(schemas).map(([k,v])=>[k,v.label]),['limits','決裁金額設定']];$('#main').innerHTML=title('管理画面','デモの管理画面です。編集・取り込みは再読み込みでリセットされます。')+`<div class="admin-tabs">${tabs.map(([k,v])=>`<button class="btn ${adminTab===k?'primary':''}" data-admin-tab="${k}">${v}</button>`).join('')}</div><section class="panel" id="admin-content"></section>`;if(adminTab==='limits'){limitsView();return}if(adminTab==='records'){adminRecords();return}const cfg=schemas[adminTab];$('#admin-content').innerHTML=`<div class="section-head"><h2>${cfg.label}</h2>${!cfg.readonly?`<button class="btn primary" data-edit-entity="${adminTab}" data-id="new">＋ 追加</button>`:''}</div>${!cfg.readonly?`<div class="toolbar"><button class="btn" data-import="${adminTab}">Excel / CSVを取り込む</button><button class="btn" data-template="${adminTab}">Excelひな形</button></div>`:''}<div class="toolbar"><input class="search" id="admin-filter" placeholder="一覧を検索" aria-label="管理データ検索"><select id="admin-sort" aria-label="並べ替え">${options(cfg.fields.map(f=>f[0]),sortState.key)}</select><button class="btn" id="sort-direction">昇順 / 降順</button></div><div id="admin-table"></div>`;$('#admin-sort').innerHTML=cfg.fields.map(f=>`<option value="${f[0]}">${f[1]}順</option>`).join('');sortState.key=cfg.fields[0][0];const draw=()=>{const q=$('#admin-filter').value.toLowerCase(),rows=cfg.rows().filter(r=>cfg.fields.some(f=>String(r[f[0]]||'').toLowerCase().includes(q))).slice().sort((a,b)=>compare(a[sortState.key],b[sortState.key])*sortState.direction);$('#admin-table').innerHTML=table([...cfg.fields.map(f=>esc(f[1])),...(!cfg.readonly?['操作']:[])],rows.map(r=>[...cfg.fields.map(f=>esc(fieldLabel(f,r[f[0]]))),...(!cfg.readonly?[`<button class="btn" data-edit-entity="${adminTab}" data-id="${r.id}">編集</button>`]:[])]))};$('#admin-filter').oninput=draw;$('#admin-sort').onchange=e=>{sortState.key=e.target.value;draw()};$('#sort-direction').onclick=()=>{sortState.direction*=-1;draw()};draw()}
 function compare(a,b){return typeof a==='number'&&typeof b==='number'?a-b:String(a??'').localeCompare(String(b??''),'ja',{numeric:true})}
-function adminRecords(){$('#admin-content').innerHTML='<div class="section-head"><h2>すべての申請・報告</h2><button class="btn" data-export-approved>決裁済みCSV</button></div><div class="toolbar"><input class="search" id="admin-filter" aria-label="申請検索" placeholder="タイトル・社員番号で検索"><select id="admin-type" aria-label="申請種別"><option value="">すべての申請・報告</option>'+options(['approval','travel','incident','repair','ideas'])+'</select><select id="record-sort" aria-label="並べ替え"><option value="date">日付順</option><option value="cost">費用順</option><option value="title">タイトル順</option><option value="status">状態順</option></select><button class="btn" id="sort-direction">昇順 / 降順</button></div><div id="admin-table"></div>';$('#admin-type').innerHTML='<option value="">すべての申請・報告</option>'+modules.filter(m=>['approval','travel','incident','repair','ideas'].includes(m[0])).map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');let direction=-1;const draw=()=>{const q=$('#admin-filter').value,type=$('#admin-type').value,key=$('#record-sort').value,list=records.filter(r=>(!type||r.type===type)&&(r.title+String(r.employeeNo||'')).includes(q)).slice().sort((a,b)=>compare(a[key],b[key])*direction);$('#admin-table').innerHTML=table(['日付','種別','タイトル','申請者','費用','状態','操作'],list.map(r=>[esc(r.date),modules.find(m=>m[0]===r.type)[1],esc(r.title),r.type==='ideas'?'匿名':esc(r.applicantName||''),r.cost!=null?r.cost.toLocaleString()+' 円':'—',esc(r.status),`<button class="btn" data-detail="${r.id}">詳細</button> <button class="btn" data-v5-edit-record="${r.id}">編集</button>`]))};$('#admin-filter').oninput=draw;$('#admin-type').onchange=draw;$('#record-sort').onchange=draw;$('#sort-direction').onclick=()=>{direction*=-1;draw()};draw()}
+function adminRecords(){$('#admin-content').innerHTML='<div class="section-head"><h2>すべての申請・報告</h2><button class="btn" data-export-approved>決裁済みCSV</button></div><div class="toolbar"><input class="search" id="admin-filter" aria-label="申請検索" placeholder="タイトル・社員番号で検索"><select id="admin-type" aria-label="申請種別"><option value="">すべての申請・報告</option>'+options(['approval','travel','incident','repair','ideas'])+'</select><select id="record-sort" aria-label="並べ替え"><option value="date">日付順</option><option value="cost">費用順</option><option value="title">タイトル順</option><option value="status">状態順</option></select><button class="btn" id="sort-direction">昇順 / 降順</button></div><div id="admin-table"></div>';$('#admin-type').innerHTML='<option value="">すべての申請・報告</option>'+modules.filter(m=>['approval','travel','incident','repair','ideas'].includes(m[0])).map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');let direction=-1;const draw=()=>{const q=$('#admin-filter').value,type=$('#admin-type').value,key=$('#record-sort').value,list=records.filter(r=>visibleRecord(r)&&(!type||r.type===type)&&(r.title+String(r.employeeNo||'')).includes(q)).slice().sort((a,b)=>compare(a[key],b[key])*direction);$('#admin-table').innerHTML=table(['日付','種別','タイトル','申請者','費用','状態','操作'],list.map(r=>[esc(r.date),modules.find(m=>m[0]===r.type)[1],esc(r.title),r.type==='ideas'?'匿名':esc(r.applicantName||''),r.cost!=null?r.cost.toLocaleString()+' 円':'—',esc(r.status),`<button class="btn" data-detail="${r.id}">詳細</button> <button class="btn" data-v5-edit-record="${r.id}">編集</button>`]))};$('#admin-filter').oninput=draw;$('#admin-type').onchange=draw;$('#record-sort').onchange=draw;$('#sort-direction').onclick=()=>{direction*=-1;draw()};draw()}
 function limitsView(){$('#admin-content').innerHTML=`<h2>稟議・出張の決裁金額</h2><p class="help">仮の設定値です。上限額ちょうどは、その段階で決裁します。変更は次回提出・再提出から適用します。</p><form id="limits-form"><div class="form-grid">${textField('上長のみで決裁できる上限（円）','low',thresholds.low,'number')}${textField('事務管理者までで決裁できる上限（円）','middle',thresholds.middle,'number')}</div><button type="submit" class="btn primary">金額を保存する</button><p class="form-error" role="alert"></p></form><div class="spaced">${table(['費用（税込）','決裁ルート'],[[`0 ～ ${thresholds.low.toLocaleString()} 円`,'上長'],[`${(thresholds.low+1).toLocaleString()} ～ ${thresholds.middle.toLocaleString()} 円`,'上長 → 事務管理者'],[`${(thresholds.middle+1).toLocaleString()} 円以上`,'上長 → 事務管理者 → 院長']])}</div><p class="help">インシデントの確認ルートは金額設定と独立しています。</p>`;bindForm('#limits-form',f=>{const low=Number(f.get('low')),middle=Number(f.get('middle'));if(!Number.isSafeInteger(low)||!Number.isSafeInteger(middle)||low<0||middle<=low||middle>9999999999)throw Error('上限額は整数で、事務管理者の上限を上長より高く設定してください。');thresholds={low,middle};logChange('決裁金額設定',`${low}/${middle}`);limitsView();toast('金額設定を保存しました。提出済みのルートは変わりません。')})}
 function validateEntity(key,obj,id=null,allRows=null){const cfg=schemas[key],rows=allRows||cfg.rows();for(const f of cfg.fields){const [k,label,type]=f;if(type==='bool')continue;if(obj[k]==null||String(obj[k]).trim()==='')throw Error(label+'を入力してください。');if(type==='number'&&(!Number.isSafeInteger(obj[k])||obj[k]<0))throw Error(label+'は0以上の整数にしてください。');if(type==='digits'&&!/^[0-9]+$/.test(obj[k]))throw Error(label+'は半角数字にしてください。');if(type==='date'&&(!/^\d{4}-\d{2}-\d{2}$/.test(obj[k])||Number.isNaN(Date.parse(obj[k]))))throw Error(label+'はYYYY-MM-DD形式にしてください。');if(type==='select'&&!f[3]().includes(obj[k]))throw Error(label+'が登録リストにありません。')}const same=(keys)=>rows.some(r=>r.id!==id&&keys.every(k=>r[k]===obj[k]));if(key==='employees'&&same(['number']))throw Error('社員番号が重複しています。');if(['goods','places'].includes(key)&&same(['name']))throw Error('名称が重複しています。');if(key==='categories'&&same(['group','name']))throw Error('カテゴリが重複しています。');if(key==='manualCategories'&&same(['major','middle']))throw Error('分類が重複しています。');if(key==='manuals'&&!manualCategories.some(c=>c.major===obj.major&&c.middle===obj.middle))throw Error('大項目と中項目の組み合わせを確認してください。')}
 function applyEntity(key,obj,existing){const rows=schemas[key].rows();const old=existing?{...existing}:null;if(existing)Object.assign(existing,obj);else rows.push(obj);if(key==='categories'&&old){for(const r of records)if(r.type===old.group&&r.category===old.name)r.category=obj.name;if(old.group==='inventory')for(const g of goods)if(g.category===old.name)g.category=obj.name;if(old.group==='board')for(const n of notices)if(n.tag===old.name)n.tag=obj.name;}if(key==='manualCategories'&&old)for(const d of manualDocs)if(d.major===old.major&&d.middle===old.middle){d.major=obj.major;d.middle=obj.middle}if(key==='goods'&&old&&obj.qty!==old.qty)movements.unshift({id:uid(),date:today(),kind:'管理者調整',item:obj.name,qty:obj.qty-old.qty,unit:obj.unit,employeeNo:'管理者',actorName:adminAccount.name,from:obj.floor,to:obj.floor,reason:'管理画面・取込からの数量更新',before:old.qty,after:obj.qty});logChange(schemas[key].label+'編集',obj.id)}

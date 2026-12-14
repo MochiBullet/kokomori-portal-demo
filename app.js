@@ -11,7 +11,21 @@ let adminAccount=null;const submittedHere=new Set();const allowed=p=>!!adminAcco
 function visibleRecord(r){if(['incident','approval','travel'].includes(r.type))return allowed('approve')||submittedHere.has(r.id);return true}
 function approvalAllowed(r){return allowed('approve')&&r.status!=='差し戻し'&&(role==='上長'?!r.boss:role==='院長'?r.boss&&!r.director:false)}
 function adminHeader(){$('#admin-controls').innerHTML=adminAccount?`<span class="admin-name">${esc(adminAccount.name)} <span class="badge">${adminAccount.role}</span></span><button class="btn" data-admin-logout>ログアウト</button>`:'<button class="btn" data-admin-login>管理者用ログイン</button>'}
-function adminLogin(){modal('管理者用ログイン',`<p class="help">デモ用アカウントで、権限に応じた画面を確認できます。実際の認証は行いません。</p><form id="admin-form"><label>デモアカウント<select name="account" required>${adminAccounts.map(a=>`<option value="${a.id}">${a.name}（${a.role}）</option>`).join('')}</select></label><div class="account-permissions">${adminAccounts.map(a=>`<p><strong>${a.role}</strong>：${a.description}</p>`).join('')}</div><button class="btn primary">デモでログイン</button></form>`);$('#admin-form').onsubmit=e=>{e.preventDefault();const a=adminAccounts.find(a=>a.id===new FormData(e.target).get('account'));if(!a)return;adminAccount=a;role=a.role;$('#dialog').close();render();toast(a.role+'としてデモログインしました')}}
+function adminLogin(){
+  const accounts=adminAccounts;
+  modal('管理者用ログイン','<p class="help">デモ用の記入者と担当範囲を選択します。</p><form id="admin-form"><label>デモアカウント<select name="account" required>'+
+    accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'（'+esc(a.role)+'）</option>').join('')+
+    '</select></label><label id="incident-login-dept">インシデントの担当部署<select name="incidentDepartment">'+
+    incidentWorkbook.departments.map(v=>'<option'+(v==='グリーン病棟'?' selected':'')+'>'+esc(v)+'</option>').join('')+
+    '</select></label><p class="help" id="account-scope"></p><button class="btn primary">デモでログイン</button></form>');
+  const form=$('#admin-form');
+  function selectedAccount(){return accounts.find(a=>a.id===form.elements.account.value);}
+  function update(){const a=selectedAccount();$('#incident-login-dept').hidden=!a.incidentScoped;form.elements.incidentDepartment.disabled=!a.incidentScoped;$('#account-scope').textContent=a.description;}
+  form.elements.account.onchange=update;update();
+  form.onsubmit=e=>{e.preventDefault();const a=selectedAccount();if(!a)return;
+    adminAccount={...a,incidentDepartment:a.incidentScoped?form.elements.incidentDepartment.value:''};
+    role=a.role;$('#dialog').close();render();toast(a.role+'としてデモログインしました');};
+}
 const goods=[{id:1,name:'ニトリル手袋 M',unit:'箱',qty:42,floor:'中央倉庫',low:10},{id:2,name:'サージカルマスク',unit:'箱',qty:18,floor:'中央倉庫',low:20},{id:3,name:'ボールペン（黒）',unit:'本',qty:64,floor:'事務室',low:15},{id:4,name:'アルコール手指消毒剤',unit:'本',qty:26,floor:'中央倉庫',low:10}];
 let usage=[120,86,154],events=[{date:'2026-09-29',time:'10:00',title:'病棟ミーティング',place:'3階 スタッフルーム'},{date:'2026-09-29',time:'14:00',title:'医療安全委員会',place:'2階 会議室'},{date:'2026-09-30',time:'15:00',title:'月末棚卸し',place:'各階'}];
 const manuals=[['設備不具合時の連絡手順','設備・施設','第3版','不具合を見つけたら、設置場所と状況を確認します。\n修理・不具合受付から担当者へ連絡します。\n緊急の場合は院内の定められた連絡先へ直接連絡します。'],['インシデント報告の入力手順','医療安全','第2版','発生日時・場所・事実を入力します。\n実施した対応を記録し、内容を確認して提出します。\n緊急連絡を要する場合は、報告フォームの提出を待たず院内の連絡手順に従います。'],['物品の払出・棚卸し手順','物品管理','第1版','物品と払出先を選択し、数量を記録します。\n棚卸しでは実数を確認して入力します。\n差異がある場合は調整理由を記録します。'],['出張申請の手引き','総務','第1版','出張の目的・日程・行先・概算費用を入力します。\n所属の承認者へ申請します。']];

@@ -109,3 +109,53 @@ dialog:has(.ir-sheet) .dialog-head h2 { font-size: clamp(18px, 3vw, 23px); }
   .ir-contacts th small { display: inline; margin-left: 8px; }
   .ir-contacts :is(select,input) { padding: 5px 2px; font-size: 14px; min-height: 40px; }
 }
+
+.ir-register-bar, .ir-filter-summary, .ir-switch, .ir-record-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.ir-register-bar { margin:12px 0; }
+.ir-register-bar label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:14px; font-weight:600; }
+.ir-register-bar select { width:auto; min-height:38px; }
+.ir-switch .btn[aria-pressed="true"] { background:var(--teal); color:white; }
+.ir-filter-summary { margin:8px 0; font-size:14px; }
+.ir-filter-summary button { border:0; background:transparent; cursor:pointer; }
+#incident-login-dept[hidden], .ir-filter-summary [hidden] { display:none; }
+.ir-excel-scroll { position:relative; overflow:auto; max-width:100%; max-height:72vh; border:1px solid #aababa; border-radius:7px; background:white; }
+.ir-excel-scroll table { border-collapse:separate; border-spacing:0; border:0; margin:0; }
+.ir-excel-scroll :is(td,th) { border:0!important; box-shadow:inset -1px -1px #c1cece; line-height:1.38; }
+.ir-data-grid { width:max-content; table-layout:fixed; font:13px/1.45 "Meiryo UI","Yu Gothic UI",sans-serif; }
+.ir-data-grid caption { position:sticky; left:0; text-align:left; padding:10px; font-weight:700; background:#eef4f2; }
+.ir-data-grid thead { position:sticky; top:0; z-index:2; }
+.ir-data-grid thead th { padding:5px 2px; background:#eaf2ef; text-align:center; vertical-align:middle; white-space:normal; }
+.ir-data-grid th:first-child { position:sticky; left:0; z-index:1; background:#f4f8f6; }
+.ir-data-grid td, .ir-data-grid tbody th { padding:6px 4px; white-space:pre-wrap; vertical-align:middle; text-align:center; }
+.ir-data-grid tbody tr:nth-child(even) > :is(th,td) { background:var(--ir-stripe,#eef4e8); }
+.ir-col-title, .ir-cell-vertical { display:inline-block; writing-mode:vertical-rl; text-orientation:upright; }
+.ir-cell-vertical { max-height:130px; line-height:1.4; overflow-wrap:anywhere; white-space:normal; }
+.ir-data-grid [data-col="G"] .ir-cell-vertical { text-orientation:mixed; }
+.ir-data-grid tbody th .text-link { display:block; border:0; background:transparent; cursor:pointer; font-weight:700; }
+.ir-data-grid tbody th .btn { font-size:12px; padding:4px 6px; white-space:nowrap; }
+.ir-data-grid td:is([data-col="N"],[data-col="O"],[data-col="P"],[data-col="Q"],[data-col="R"]) { text-align:left; }
+.ir-col-menu { display:block; position:relative; margin:3px auto 0; width:25px; height:20px; border:1px solid #a7bcba; border-radius:3px; background:white; }
+.ir-col-menu.active { color:white; background:var(--teal); }
+.ir-col-menu:focus-within { outline:2px solid var(--teal); }
+.ir-col-menu select { position:absolute; inset:0; width:100%; height:100%; min-height:0; padding:0; opacity:0; cursor:pointer; }
+.ir-stats-grid { width:max-content; table-layout:fixed; font-size:13px; }
+.ir-stats-grid td { padding:3px 4px; min-width:0; white-space:normal; color:#263d43; overflow-wrap:anywhere; vertical-align:middle; }
+.ir-stats-grid td:empty { padding:1px; }
+.ir-stats-grid .number { text-align:right; font-variant-numeric:tabular-nums; }
+.ir-stats-grid .ir-inspected { outline:2px solid #28736c; outline-offset:-2px; }
+.ir-formula-bar { display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding:6px 8px; background:#f3f6f4; border:1px solid #bdcdca; }
+.ir-formula-bar label { display:flex; align-items:center; gap:5px; font-size:13px; }
+.ir-formula-bar input { width:62px; padding:4px; }
+.ir-formula-bar .btn { padding:4px 8px; font-size:13px; }
+.ir-formula-bar output { flex:1 1 190px; min-width:0; overflow-wrap:anywhere; font:13px/1.45 ui-monospace,monospace; }
+.ir-stats-grid .bold, .ir-stats-grid .section { font-weight:700; }
+.ir-stats-grid .vertical { writing-mode:vertical-rl; text-orientation:mixed; text-align:center; }
+.ir-stats-grid tr:nth-child(2) td { position:sticky; top:0; z-index:1; background:#f2f6f5; }
+.ir-stats-grid tr:nth-child(2) td[rowspan] { position:static; }
+#ir-register-view, [data-page="incident"] #records { min-width:0; }
+.ir-sheet .ir-part button { display:block; margin:6px 0; }
+@media (max-width:620px) {
+  .ir-register-bar { gap:7px; }
+  .ir-excel-scroll { max-height:66vh; }
+  .ir-record-bar .btn { padding:6px 8px; }
+}
