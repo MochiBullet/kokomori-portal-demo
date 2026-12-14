@@ -1,0 +1,111 @@
+dialog:has(.ir-sheet) {
+  width: min(900px, calc(100% - 28px));
+  max-height: 92dvh;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+dialog:has(.ir-sheet) .dialog-head {
+  padding: 18px 26px 12px;
+  margin: 0;
+  background: white;
+}
+dialog:has(.ir-sheet) .dialog-head h2 { font-size: clamp(18px, 3vw, 23px); }
+.ir-sheet {
+  display: grid;
+  gap: 14px;
+  padding: 0 26px 18px;
+  color: var(--ink);
+}
+.ir-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 0 9px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+}
+.ir-tabs button {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  min-height: 42px;
+  padding: 6px 8px;
+  background: #f2f5f5;
+  color: #456064;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ir-tabs button[aria-selected="true"] { background: #285f60; color: white; }
+.ir-sheet :focus-visible { outline: 3px solid #237976; outline-offset: 2px; }
+.ir-part-body, .ir-band { display: grid; gap: 14px; min-width: 0; }
+.ir-part-body[hidden] { display: none; }
+.ir-band {
+  margin: 0;
+  padding: 13px 17px 17px;
+  border: 1px solid #d3e1de;
+  border-radius: 9px;
+  background: #f7faf9;
+}
+.ir-band legend { color: #275859; font-size: 16px; font-weight: 700; }
+.ir-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.ir-wide { grid-column: 1 / -1; }
+.ir-sheet .ir-field, .ir-value { min-width: 0; display: grid; align-content: start; gap: 5px; }
+.ir-field > span, .ir-value > span { font-size: 14px; font-weight: 650; color: #365456; }
+.ir-field > span > small { margin-left: .55em; font-size: 12px; font-weight: 500; color: #8b454b; }
+.ir-field :is(select, input, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  scroll-margin-top: 72px;
+}
+.ir-field textarea { min-height: 76px; resize: vertical; }
+.ir-field select:disabled { color: #516569; background: #edf1f0; }
+.ir-hint, .ir-date, .ir-note, .ir-contacts th small { color: #52696a; font-size: 14px; line-height: 1.55; font-weight: 400; }
+.ir-date:empty, .ir-sheet .form-error:empty { display: none; }
+.ir-note, .ir-deadline { padding: 9px 12px; background: #eef5f3; border-left: 3px solid #508d83; border-radius: 3px; }
+.ir-deadline { font-weight: 650; }
+.ir-value p, .ir-chosen, .ir-impact dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ir-impact dl { display: grid; gap: 9px; margin: 0; }
+.ir-impact dt { color: #365456; font-size: 14px; font-weight: 650; }
+.ir-impact dd { margin: 2px 0 0; }
+.ir-table-wrap { min-width: 0; }
+.ir-contacts { border-collapse: collapse; width: 100%; min-width: 0; table-layout: fixed; }
+.ir-contacts th, .ir-contacts td { padding: 7px 4px; border-bottom: 1px solid #dbe5e3; text-align: left; vertical-align: middle; }
+.ir-contacts th { font-size: 14px; color: #38595a; font-weight: 650; }
+.ir-contacts th small { display: block; }
+.ir-contacts :is(select, input) { min-width: 0; width: 100%; max-width: 100%; padding: 6px; font-size: 15px; }
+.ir-contacts output { font-size: 14px; overflow-wrap: anywhere; }
+.ir-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ir-sheet .ir-checks label, .ir-sheet .ir-check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 15px; font-weight: 500; }
+.ir-checks input, .ir-check input { width: 18px; height: 18px; accent-color: #28706b; }
+.ir-sheet > .form-actions { position: sticky; bottom: 0; z-index: 1; margin: 0; padding: 10px 0; background: white; border-top: 1px solid var(--line); }
+.ir-record-bar { display: flex; align-items: center; gap: 12px; }
+.ir-workflow { padding-top: 10px; border-top: 1px solid var(--line); }
+.ir-part summary { padding: 8px 0; font-weight: 650; cursor: pointer; }
+@media (max-width: 620px) {
+  dialog:has(.ir-sheet) { width: calc(100% - 12px); max-width: calc(100% - 12px); max-height: 96dvh; scrollbar-gutter: auto; }
+  dialog:has(.ir-sheet) .dialog-head { padding: 13px 12px 8px; }
+  .ir-sheet { padding: 0 12px 10px; gap: 10px; }
+  .ir-tabs button { font-size: 13px; padding: 4px; }
+  .ir-tabs button span { display: block; white-space: nowrap; }
+  .ir-sheet > .form-actions .btn { padding: 9px 7px; white-space: nowrap; }
+  .ir-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .ir-band { padding: 9px 10px 13px; gap: 10px; }
+  .ir-contacts, .ir-contacts tbody, .ir-contacts tr { display: block; }
+  .ir-contacts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ir-contacts tbody tr { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.5fr) minmax(0, 1fr); border-bottom: 1px solid #dbe5e3; padding: 5px 0; }
+  .ir-contacts tbody th { grid-column: 1 / -1; }
+  .ir-contacts tbody :is(th, td) { border: 0; padding: 4px 2px; min-width: 0; }
+  .ir-contacts th small { display: inline; margin-left: 8px; }
+  .ir-contacts :is(select,input) { padding: 5px 2px; font-size: 14px; min-height: 40px; }
+}
